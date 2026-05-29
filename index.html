@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>E-Commerce REST API — Live Demo</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;600;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<pre id="responseBox"></pre>
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --surface2: #18181f;
+    --border: #2a2a38;
+    --accent: #00e5a0;
+    --accent2: #7c6dfa;
+    --accent3: #ff6b6b;
+    --accent4: #ffd93d;
+    --text: #e8e8f0;
+    --muted: #6b6b80;
+    --code: #JetBrains Mono;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,229,160,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,160,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container { max-width: 1200px; margin: 0 auto; padding: 0 24px; position: relative; z-index: 1; }
+
+  /* Header */
+  header {
+    padding: 32px 0 24px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 40px;
+  }
+
+  .header-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .logo-icon {
+    width: 40px; height: 40px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+  }
+
+  .logo-text { font-size: 18px; font-weight: 800; letter-spacing: -0.5px; }
+  .logo-text span { color: var(--accent); }
+
+  .status-badge {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(0,229,160,0.08);
+    border: 1px solid rgba(0,229,160,0.2);
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--accent);
+  }
+
+  .dot {
+    width: 7px; height: 7px;
+    background: var(--accent);
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.8); }
+  }
+
+  /* Main layout */
+  .main { display: grid; grid-template-columns: 260px 1fr; gap: 24px; padding-bottom: 60px; }
+
+  /* Sidebar */
+  .sidebar { display: flex; flex-direction: column; gap: 8px; }
+
+  .sidebar-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .sidebar-title {
+    padding: 12px 16px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    border-bottom: 1px solid var(--border);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .endpoint-btn {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 16px;
+    background: none;
+    border: none;
+    color: var(--text);
+    cursor: pointer;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    text-align: left;
+    transition: background 0.15s;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .endpoint-btn:last-child { border-bottom: none; }
+  .endpoint-btn:hover { background: rgba(255,255,255,0.04); }
+  .endpoint-btn.active { background: rgba(0,229,160,0.08); color: var(--accent); }
+
+  .method {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 4px;
+    min-width: 42px;
+    text-align: center;
+  }
+
+  .GET { background: rgba(0,229,160,0.15); color: var(--accent); }
+  .POST { background: rgba(124,109,250,0.15); color: var(--accent2); }
+  .PUT { background: rgba(255,217,61,0.15); color: var(--accent4); }
+  .DELETE { background: rgba(255,107,107,0.15); color: var(--accent3); }
+
+  /* Main panel */
+  .panel { display: flex; flex-direction: column; gap: 20px; }
+
+  .request-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .panel-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .method-badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 6px;
+  }
+
+  .url-display {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--text);
+    flex: 1;
+  }
+
+  .url-display span { color: var(--muted); }
+
+  .send-btn {
+    background: var(--accent);
+    color: var(--bg);
+    border: none;
+    padding: 8px 20px;
+    border-radius: 8px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-left: auto;
+  }
+
+  .send-btn:hover { background: #00ff9f; transform: translateY(-1px); }
+  .send-btn:active { transform: translateY(0); }
+  .send-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  /* Tabs */
+  .tabs {
+    display: flex;
+    border-bottom: 1px solid var(--border);
+    padding: 0 20px;
+  }
+
+  .tab {
+    padding: 12px 16px;
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.15s;
+    margin-bottom: -1px;
+  }
+
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .tab:hover:not(.active) { color: var(--text); }
+
+  /* Auth section */
+  .auth-section {
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: rgba(124,109,250,0.05);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .auth-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .token-display {
+    flex: 1;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--accent2);
+    background: rgba(124,109,250,0.1);
+    padding: 6px 12px;
+    border-radius: 6px;
+    border: 1px solid rgba(124,109,250,0.2);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Body editor */
+  .body-editor {
+    padding: 16px 20px;
+  }
+
+  .body-editor textarea {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    padding: 14px;
+    resize: vertical;
+    min-height: 120px;
+    outline: none;
+    transition: border-color 0.2s;
+    line-height: 1.6;
+  }
+
+  .body-editor textarea:focus { border-color: var(--accent); }
+
+  /* Response panel */
+  .response-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .response-header {
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .response-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  .status-code {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 6px;
+  }
+
+  .status-2xx { background: rgba(0,229,160,0.15); color: var(--accent); }
+  .status-4xx { background: rgba(255,107,107,0.15); color: var(--accent3); }
+
+  .response-time {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    margin-left: auto;
+  }
+
+  .response-body {
+    padding: 20px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    line-height: 1.7;
+    max-height: 360px;
+    overflow-y: auto;
+    min-height: 120px;
+  }
+
+  .response-placeholder {
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100px;
+    font-size: 13px;
+  }
+
+  /* JSON syntax highlighting */
+  .json-key { color: var(--accent2); }
+  .json-string { color: var(--accent); }
+  .json-number { color: var(--accent4); }
+  .json-bool { color: var(--accent3); }
+  .json-null { color: var(--muted); }
+
+  /* JWT token info */
+  .jwt-info {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .jwt-title {
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 14px;
+  }
+
+  .jwt-part { margin-bottom: 10px; }
+  .jwt-part-label { font-size: 10px; color: var(--muted); margin-bottom: 4px; }
+  .jwt-part-value { font-size: 11px; padding: 8px 12px; border-radius: 6px; line-height: 1.5; }
+  .jwt-header { background: rgba(255,107,107,0.1); color: var(--accent3); border: 1px solid rgba(255,107,107,0.2); }
+  .jwt-payload { background: rgba(0,229,160,0.1); color: var(--accent); border: 1px solid rgba(0,229,160,0.2); }
+  .jwt-signature { background: rgba(124,109,250,0.1); color: var(--accent2); border: 1px solid rgba(124,109,250,0.2); }
+
+  /* DB visualizer */
+  .db-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .db-header {
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  .db-icon { font-size: 16px; }
+
+  .db-tables { display: flex; gap: 16px; padding: 20px; overflow-x: auto; }
+
+  .db-table {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    min-width: 200px;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+
+  .db-table-name {
+    background: var(--border);
+    padding: 8px 14px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--accent2);
+  }
+
+  .db-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 7px 14px;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+  }
+
+  .db-row:last-child { border-bottom: none; }
+  .db-col-name { color: var(--text); }
+  .db-col-type { color: var(--muted); font-size: 10px; }
+  .db-pk { color: var(--accent4); }
+  .db-fk { color: var(--accent3); }
+
+  /* Stats row */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+  }
+
+  .stat-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+    margin-bottom: 8px;
+  }
+
+  .stat-value {
+    font-size: 22px;
+    font-weight: 800;
+  }
+
+  .stat-value.green { color: var(--accent); }
+  .stat-value.purple { color: var(--accent2); }
+  .stat-value.yellow { color: var(--accent4); }
+  .stat-value.red { color: var(--accent3); }
+
+  /* Loading */
+  .loading {
+    display: inline-flex;
+    gap: 4px;
+    align-items: center;
+  }
+
+  .loading span {
+    width: 5px; height: 5px;
+    background: var(--accent);
+    border-radius: 50%;
+    animation: bounce 0.8s infinite;
+  }
+
+  .loading span:nth-child(2) { animation-delay: 0.15s; }
+  .loading span:nth-child(3) { animation-delay: 0.3s; }
+
+  @keyframes bounce {
+    0%, 80%, 100% { transform: translateY(0); }
+    40% { transform: translateY(-6px); }
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  /* Responsive */
+  @media (max-width: 768px) {
+    .main { grid-template-columns: 1fr; }
+    .stats-row { grid-template-columns: repeat(2, 1fr); }
+
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div class="header-inner">
+      <div class="logo">
+        <div class="logo-icon">🛒</div>
+        <div>
+          <div class="logo-text">E-Commerce <span>REST API</span></div>
+          <div style="font-size:11px;color:var(--muted);font-family:'JetBrains Mono',monospace;">v1.0 · Spring Boot · MySQL · Docker · AWS EC2</div>
+        </div>
+      </div>
+      <div class="status-badge">
+        <div class="dot"></div>
+        Server running · Port 8080
+      </div>
+    </div>
+  </header>
+
+  <!-- Stats -->
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-label">Avg Response</div>
+      <div class="stat-value green" id="avg-response">200ms</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Test Coverage</div>
+      <div class="stat-value purple">85%</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Total Requests</div>
+      <div class="stat-value yellow" id="req-count">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Auth Status</div>
+      <div class="stat-value red" id="auth-status">None</div>
+    </div>
+  </div>
+
+  <div class="main">
+    <!-- Sidebar -->
+    <div class="sidebar">
+      <div class="sidebar-section">
+        <div class="sidebar-title">🔐 Auth</div>
+        <button class="endpoint-btn active" onclick="selectEndpoint('register')">
+          <span class="method POST">POST</span>/auth/register
+        </button>
+        <button class="endpoint-btn" onclick="selectEndpoint('login')">
+          <span class="method POST">POST</span>/auth/login
+        </button>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="sidebar-title">📦 Products</div>
+        <button class="endpoint-btn" onclick="selectEndpoint('getProducts')">
+          <span class="method GET">GET</span>/products
+        </button>
+        <button class="endpoint-btn" onclick="selectEndpoint('getProduct')">
+          <span class="method GET">GET</span>/products/{id}
+        </button>
+        <button class="endpoint-btn" onclick="selectEndpoint('createProduct')">
+          <span class="method POST">POST</span>/products
+        </button>
+        <button class="endpoint-btn" onclick="selectEndpoint('updateProduct')">
+          <span class="method PUT">PUT</span>/products/{id}
+        </button>
+        <button class="endpoint-btn" onclick="selectEndpoint('deleteProduct')">
+          <span class="method DELETE">DELETE</span>/products/{id}
+        </button>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="sidebar-title">🛍️ Orders</div>
+        <button class="endpoint-btn" onclick="selectEndpoint('getOrders')">
+          <span class="method GET">GET</span>/orders
+        </button>
+        <button class="endpoint-btn" onclick="selectEndpoint('createOrder')">
+          <span class="method POST">POST</span>/orders
+        </button>
+        <button class="endpoint-btn" onclick="selectEndpoint('getOrder')">
+          <span class="method GET">GET</span>/orders/{id}
+        </button>
+      </div>
+    </div>
+
+    <!-- Right panel -->
+    <div class="panel">
+      <!-- Request panel -->
+      <div class="request-panel">
+        <div class="panel-header">
+          <div class="method-badge" id="req-method-badge">POST</div>
+          <div class="url-display"><span>http://localhost:8080/api</span><span id="req-url">/auth/register</span></div>
+          <button class="send-btn" id="send-btn" onclick="sendRequest()">Send ▶</button>
+        </div>
+
+        <!-- Auth header display -->
+        <div class="auth-section" id="auth-header-section" style="display:none;">
+          <div class="auth-label">Authorization:</div>
+          <div class="token-display" id="token-display">Bearer ...</div>
+        </div>
+
+        <div class="tabs">
+          <button class="tab active" onclick="showTab('body')">Body</button>
+          <button class="tab" onclick="showTab('headers')">Headers</button>
+        </div>
+
+        <div class="body-editor" id="tab-body">
+          <textarea id="request-body" spellcheck="false">{
+  "username": "john_doe",
+  "email": "john@example.com",
+  "password": "secret123"
+}</textarea>
+        </div>
+
+        <div class="body-editor" id="tab-headers" style="display:none;">
+          <div style="font-family:'JetBrains Mono',monospace;font-size:12px;line-height:2;">
+            <div><span style="color:var(--accent2)">Content-Type</span>: <span style="color:var(--accent)">application/json</span></div>
+            <div id="header-auth-row" style="display:none;"><span style="color:var(--accent2)">Authorization</span>: <span style="color:var(--accent4)" id="header-auth-val">Bearer &lt;token&gt;</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Response panel -->
+      <div class="response-panel">
+        <div class="response-header">
+          <div class="response-title">Response</div>
+          <div id="status-code-badge" style="display:none;"></div>
+          <div class="response-time" id="response-time"></div>
+        </div>
+        <div class="response-body" id="response-body">
+          <div class="response-placeholder">Hit "Send" to make a request →</div>
+        </div>
+      </div>
+
+      <!-- JWT Visualizer (shown after login) -->
+      <div class="jwt-info" id="jwt-info" style="display:none;">
+        <div class="jwt-title">🔑 JWT Token Decoded</div>
+        <div class="jwt-part">
+          <div class="jwt-part-label">HEADER</div>
+          <div class="jwt-part-value jwt-header">{ "alg": "HS256", "typ": "JWT" }</div>
+        </div>
+        <div class="jwt-part">
+          <div class="jwt-part-label">PAYLOAD</div>
+          <div class="jwt-part-value jwt-payload" id="jwt-payload">{ "sub": "john_doe", "iat": ..., "exp": ... }</div>
+        </div>
+        <div class="jwt-part">
+          <div class="jwt-part-label">SIGNATURE</div>
+          <div class="jwt-part-value jwt-signature">HMACSHA256(base64(header) + "." + base64(payload), secret)</div>
+
+        </div>
+      </div>
+
+      <!-- DB Schema -->
+      <div class="db-panel">
+        <div class="db-header">
+          <span class="db-icon">🗄️</span> MySQL Schema
+        </div>
+        <div class="db-tables">
+          <div class="db-table">
+            <div class="db-table-name">users</div>
+            <div class="db-row"><span class="db-col-name db-pk">id</span><span class="db-col-type">BIGINT PK</span></div>
+            <div class="db-row"><span class="db-col-name">username</span><span class="db-col-type">VARCHAR(50)</span></div>
+            <div class="db-row"><span class="db-col-name">email</span><span class="db-col-type">VARCHAR(100)</span></div>
+            <div class="db-row"><span class="db-col-name">password_hash</span><span class="db-col-type">VARCHAR(255)</span></div>
+            <div class="db-row"><span class="db-col-name">role</span><span class="db-col-type">ENUM</span></div>
+            <div class="db-row"><span class="db-col-name">created_at</span><span class="db-col-type">TIMESTAMP</span></div>
+          </div>
+          <div class="db-table">
+            <div class="db-table-name">products</div>
+            <div class="db-row"><span class="db-col-name db-pk">id</span><span class="db-col-type">BIGINT PK</span></div>
+            <div class="db-row"><span class="db-col-name">name</span><span class="db-col-type">VARCHAR(200)</span></div>
+            <div class="db-row"><span class="db-col-name">description</span><span class="db-col-type">TEXT</span></div>
+  <button onclick="registerUser()">Send</button>          
+<pre id="response"></pre>
+<script>
+
+async function registerUser() {
+
+    const response = await fetch('http://localhost:3000/api/auth/register', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+
+        body: JSON.stringify({
+            username: "john_doe",
+            email: "john@example.com",
+            password: "Secret123"
+        })
+    });
+
+    const data = await response.json();
+
+    console.log(data);
+
+    document.getElementById("responseBox").innerText = 
+         JSON.stringify(data, null, 2);
+}
+   catcherror()
+   {
+    console.log(error);
+      document.getElementById("responseBox").innerText = 
+         error;
+   }
+
+
+
+</script>
+</body>
+</html>
